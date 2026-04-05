@@ -4,7 +4,9 @@
 #include "raylib.h"
 #include "ball.hpp"
 #include "constants.hpp"
-#include "gamevalues.hpp"
+#include "game.hpp"
+
+Vector2 Ball::Position() { return currentPosition; }
 
 void Ball::Tick(const float &frameDelta, Vector2 leftPaddlePosition, Vector2 rightPaddlePosition) {
   currentPosition.x += currentDirection.x * frameDelta;
@@ -45,7 +47,8 @@ void Ball::Tick(const float &frameDelta, Vector2 leftPaddlePosition, Vector2 rig
     float dy = currentPosition.y - leftMiddle.y;
     float length = sqrtf(dx * dx + dy * dy);
 
-    currentDirection = Vector2(constants::BALL_SPEED, (dy / length) * constants::BALL_SPEED);
+    ++extraSpeed;
+    currentDirection = Vector2(constants::BALL_SPEED + extraSpeed, (dy / length) * (constants::BALL_SPEED + extraSpeed));
     return;
   } else if (collidingRight) {
     Vector2 rightMiddle = Vector2(rightPaddlePosition.x + constants::PADDLE_WIDTH / 2, rightPaddlePosition.y + constants::PADDLE_HEIGHT / 2);
@@ -54,7 +57,8 @@ void Ball::Tick(const float &frameDelta, Vector2 leftPaddlePosition, Vector2 rig
     float dy = currentPosition.y - rightMiddle.y;
     float length = sqrtf(dx * dx + dy * dy);
 
-    currentDirection = Vector2(-constants::BALL_SPEED, (dy / length) * constants::BALL_SPEED);
+    ++extraSpeed;
+    currentDirection = Vector2(-constants::BALL_SPEED - extraSpeed, (dy / length) * (constants::BALL_SPEED + extraSpeed));
     return;
   }
 
@@ -66,9 +70,10 @@ void Ball::Tick(const float &frameDelta, Vector2 leftPaddlePosition, Vector2 rig
   const bool infringingRight = currentPosition.x > rightPaddleCollisionMatrix[0][1].x;
 
   if (infringingLeft || infringingRight) {
-    if (infringingLeft) { ++gamevalues::rightScore; }
-    else if (infringingRight) { ++gamevalues::leftScore; }
+    if (infringingLeft) { Game::GameInstance.IncrementRightScore(); }
+    else if (infringingRight) { Game::GameInstance.IncrementLeftScore(); }
 
+    extraSpeed = 0;
     currentPosition = Vector2(constants::WINDOW_WIDTH / 2, constants::WINDOW_HEIGHT / 2);
     currentDirection = currentDirection.x > 0 ? Vector2(-constants::BALL_SPEED, 0) : Vector2(constants::BALL_SPEED, 0);
   }
@@ -81,5 +86,5 @@ void Ball::Render() {
 void Ball::Awake() {
   std::cout << "Initializing ball...\n";
   currentPosition = Vector2(constants::WINDOW_WIDTH / 2, constants::WINDOW_HEIGHT / 2);
-  currentDirection = Vector2(constants::BALL_SPEED, 0);
+  currentDirection = Vector2(constants::BALL_SPEED + extraSpeed, 0);
 }
